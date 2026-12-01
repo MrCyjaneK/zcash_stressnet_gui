@@ -1,0 +1,25 @@
+# Regtest layout from cake-tech/zkool2 misc/zebra.toml at cb3e96f.
+# NU6.3 = 250 matches Cake Wallet ZcashNetwork.regtestNu63Height.
+
+[network]
+network = "Regtest"
+
+[network.testnet_parameters.activation_heights]
+"NU6.2" = 1
+"NU6.3" = 250
+
+[[network.testnet_parameters.lockbox_disbursements]]
+# dummy address (same placeholder zkool ships)
+address = "t27eWDgjFYJGVXmzrXeVjnb5J3uXDM9xH9v"
+amount = 0
+
+[state]
+cache_dir = "/var/lib/zebra/state"
+
+[rpc]
+listen_addr = "0.0.0.0:18232"
+enable_cookie_auth = false
+
+[mining]
+# Transparent address for the public regtest faucet seed. See README.
+miner_address = "tmQ1BiNRfsvT6eMkJ5n7nMZsbz1PGwCs1Zs"

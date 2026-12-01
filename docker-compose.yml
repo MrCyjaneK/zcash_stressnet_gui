@@ -1,0 +1,94 @@
+name: zcash-stressnet
+
+services:
+  zebra:
+    image: zcash-stressnet-zebra:local
+    build:
+      context: docker
+      dockerfile: zebra.Dockerfile
+    restart: unless-stopped
+    environment:
+      HOME: /var/lib/zebra
+    ports:
+      - "127.0.0.1:18232:18232"
+    volumes:
+      - zebra-data:/var/lib/zebra
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -sf
+        - -H
+        - "Content-Type: application/json"
+        - -d
+        - '{"jsonrpc":"1.0","id":1,"method":"getblockcount","params":[]}'
+        - http://127.0.0.1:18232/
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
+
+  lightwalletd:
+    image: zcash-stressnet-lightwalletd:local
+    build:
+      context: docker
+      dockerfile: lightwalletd.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      zebra:
+        condition: service_healthy
+    command:
+      - --no-tls-very-insecure
+      - --grpc-bind-addr
+      - 0.0.0.0:9067
+      - --rpchost
+      - zebra
+      - --rpcport
+      - "18232"
+      - --rpcuser
+      - user
+      - --rpcpassword
+      - password
+      - --data-dir
+      - /var/lib/lightwalletd
+      - --log-file
+      - /dev/stdout
+    ports:
+      - "9067:9067"
+    volumes:
+      - lwd-data:/var/lib/lightwalletd
+
+  faucet:
+    image: zcash-stressnet-faucet:local
+    build:
+      context: docker
+      dockerfile: zkool.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      lightwalletd:
+        condition: service_started
+    environment:
+      HOME: /data
+    command:
+      - -d
+      - /data/regtest.db
+      - -l
+      - http://lightwalletd:9067
+      - -p
+      - "8000"
+      - --bind-address
+      - 0.0.0.0
+      - -C
+      - "2"
+      - --no-mempool
+      - --allow-unauthenticated
+      - --allow-unencrypted-database
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - faucet-data:/data
+
+volumes:
+  zebra-data:
+  lwd-data:
+  faucet-data:
